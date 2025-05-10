@@ -79,10 +79,15 @@ impl Git {
         let mut reader = reader.take(size);
         let mut stdout = std::io::stdout().lock();
         let n = match ft {
-            Filetype::Blob => std::io::copy(&mut reader, &mut stdout)?,
+            Filetype::Blob => std::io::copy(&mut reader, &mut stdout)
+                .context("Wrote .git/object file to stdout")?,
         };
 
-        anyhow::ensure!(n == 0, ".git/object file had {n} trailing bytes");
+        anyhow::ensure!(
+            n == size,
+            ".git/object file was not the expected size (expected: {size}, actual: {n})"
+        );
+
         Ok(())
     }
 
