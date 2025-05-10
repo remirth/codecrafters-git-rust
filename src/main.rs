@@ -1,4 +1,3 @@
-mod command;
 use clap::{Parser, Subcommand};
 
 use codecrafters_git::Git;
