@@ -1,5 +1,4 @@
 use anyhow::{anyhow, Context, Error};
-use flate2::read::ZlibDecoder;
 use std::fs;
 use std::io::prelude::*;
 
@@ -18,18 +17,6 @@ impl TryFrom<&str> for Filetype {
     type Error = anyhow::Error;
 }
 
-impl Filetype {
-    pub fn print(&self, buffer: &[u8]) -> anyhow::Result<()> {
-        let mut stdout = std::io::stdout().lock();
-
-        match self {
-            Filetype::Blob => stdout.write_all(buffer)?,
-        };
-
-        Ok(())
-    }
-}
-
 pub struct Git {}
 impl Git {
     pub fn init() -> anyhow::Result<()> {
@@ -42,6 +29,7 @@ impl Git {
     }
 
     pub fn cat_file(pretty_print: bool, object_hash: &str) -> anyhow::Result<()> {
+        use flate2::read::ZlibDecoder;
         use std::ffi::CStr;
         use std::io::BufReader;
 
@@ -79,25 +67,23 @@ impl Git {
             .and_then(|(ft, size)| {
                 let ft = Filetype::try_from(ft)?;
                 let size = size
-                    .parse::<usize>()
+                    .parse::<u64>()
                     .context(".git/objects file header has invalid size: {size}")?;
 
                 Ok((ft, size))
             })?;
 
-        buffer.clear();
-        buffer.resize(size, 0);
+        let mut reader = reader.take(size);
+        let mut stdout = std::io::stdout().lock();
+        let n = match ft {
+            Filetype::Blob => std::io::copy(&mut reader, &mut stdout)?,
+        };
 
-        reader
-            .read_exact(&mut buffer[..])
-            .context("read true contents of .git/objects file")?;
-
-        let n = reader
-            .read(&mut [0])
-            .context("validate EOF in .git/object file")?;
         anyhow::ensure!(n == 0, ".git/object file had {n} trailing bytes");
+        Ok(())
+    }
 
-        ft.print(&buffer)?;
+    pub fn hash_file(write: bool, file: std::path::PathBuf) -> anyhow::Result<()> {
         Ok(())
     }
 }

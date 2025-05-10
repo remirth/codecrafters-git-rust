@@ -20,22 +20,24 @@ pub enum Command {
         pretty_print: bool,
         object_hash: String,
     },
+    HashObject {
+        #[clap(short = 'w')]
+        write: bool,
+        file: std::path::PathBuf,
+    },
 }
 
 fn main() -> anyhow::Result<()> {
     let args = Args::try_parse()?;
 
     match args.command {
-        Command::Init => {
-            Git::init()?;
-        }
+        Command::Init => Git::init(),
         Command::CatFile {
             pretty_print,
             object_hash,
-        } => {
-            Git::cat_file(pretty_print, object_hash.as_str())?;
-        }
-    }
+        } => Git::cat_file(pretty_print, object_hash.as_str()),
+        Command::HashObject { write, file } => Git::hash_file(write, file),
+    }?;
 
     Ok(())
 }
