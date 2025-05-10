@@ -1,25 +1,42 @@
 mod command;
-use codecrafters_git::init;
+use clap::{Parser, Subcommand};
 
-use crate::command::Command;
+use codecrafters_git::Git;
+
 #[allow(unused_imports)]
 use std::env;
 
-fn main() {
-    let args: Vec<String> = env::args().collect();
-    let cmd = args.get(1).map(Command::from).expect("Missing command!");
+#[derive(Parser, Debug)]
+#[command(version, about, long_about = None)]
+pub struct Args {
+    #[command(subcommand)]
+    pub command: Command,
+}
 
-    match cmd {
+#[derive(Subcommand, Debug)]
+pub enum Command {
+    Init,
+    CatFile {
+        #[clap(short = 'p')]
+        pretty_print: bool,
+        object_hash: String,
+    },
+}
+
+fn main() -> anyhow::Result<()> {
+    let args = Args::try_parse()?;
+
+    match args.command {
         Command::Init => {
-            if let Err(e) = init() {
-                eprintln!("Failed to init! Reason: {}", e)
-            }
+            Git::init()?;
         }
-        Command::Unknown => {
-            println!(
-                "unknown command: {}",
-                args.get(1).unwrap_or(&String::from(""))
-            );
+        Command::CatFile {
+            pretty_print,
+            object_hash,
+        } => {
+            Git::cat_file(pretty_print, object_hash.as_str())?;
         }
     }
+
+    Ok(())
 }
