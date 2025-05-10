@@ -1,6 +1,6 @@
+pub(crate) mod commands;
+pub(crate) mod objects;
 use clap::{Parser, Subcommand};
-
-use codecrafters_git::Git;
 
 #[allow(unused_imports)]
 use std::env;
@@ -31,12 +31,12 @@ fn main() -> anyhow::Result<()> {
     let args = Args::try_parse()?;
 
     match args.command {
-        Command::Init => Git::init(),
+        Command::Init => commands::init::invoke(),
         Command::CatFile {
             pretty_print,
             object_hash,
-        } => Git::cat_file(pretty_print, object_hash.as_str()),
-        Command::HashObject { write, file } => Git::hash_file(write, file),
+        } => commands::cat_file::invoke(pretty_print, object_hash.as_str()),
+        Command::HashObject { write, file } => commands::hash_object::invoke(write, file),
     }?;
 
     Ok(())
