@@ -14,6 +14,8 @@ impl TryFrom<&str> for Kind {
     fn try_from(value: &str) -> Result<Self, Self::Error> {
         match value {
             "blob" => Ok(Kind::Blob),
+            "tree" => Ok(Kind::Tree),
+            "commit" => Ok(Kind::Commit),
             _ => Err(anyhow!("{value} is not a supported Kind!")),
         }
     }

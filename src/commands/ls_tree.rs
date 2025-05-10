@@ -9,7 +9,8 @@ use std::{
 
 pub(crate) fn invoke(name_only: bool, tree_hash: &str) -> anyhow::Result<()> {
     let mut object = Object::read(tree_hash).context("parse out tree object file")?;
-    if object.kind != Kind::Tree {
+
+    if !matches!(object.kind, Kind::Tree) {
         anyhow::bail!("Cannot call ls on kind '{}'", object.kind);
     }
 
@@ -31,7 +32,7 @@ pub(crate) fn invoke(name_only: bool, tree_hash: &str) -> anyhow::Result<()> {
         object
             .reader
             .read_exact(&mut hashbuf[..])
-            .context("read tree entry object hash");
+            .context("read tree entry object hash")?;
 
         let (mode, name) = CStr::from_bytes_with_nul(&buf)
             .context("Read bytes to CStr")
@@ -56,7 +57,6 @@ pub(crate) fn invoke(name_only: bool, tree_hash: &str) -> anyhow::Result<()> {
                 .and_then(|object| {
                     write!(stdout, "{mode:0>6} {} {} ", object.kind, object.hash)
                         .context("write tree entry meta to stdout")
-                        .map_err(Error::from)
                 })?;
         }
 
