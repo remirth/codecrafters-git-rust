@@ -35,6 +35,7 @@ pub(crate) struct Object<R> {
     pub(crate) kind: Kind,
     pub(crate) expected_size: u64,
     pub(crate) reader: R,
+    pub(crate) hash: Box<str>,
 }
 
 impl Object<()> {
@@ -82,6 +83,7 @@ impl Object<()> {
         Ok(Object {
             kind,
             reader,
+            hash: hash.to_owned().into_boxed_str(),
             expected_size: size,
         })
     }
