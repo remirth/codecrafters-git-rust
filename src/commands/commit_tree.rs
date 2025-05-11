@@ -14,6 +14,7 @@ pub(crate) fn invoke(
         {}\
         author Jakob Bergström <n.jakob.bergstrom@outlook.com> 1709990458 +0100\n\
         committer Jakob Bergström <n.jakob.bergstrom@outlook.com> 1709990458 +0100\n\
+        \n\
         {message}",
         parent_hash
             .map(|h| format!("parent {h}\n"))
