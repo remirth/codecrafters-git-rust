@@ -41,12 +41,12 @@ impl TreeNode {
         }
         .into();
 
-        return TreeNode {
+        TreeNode {
             entry,
             name,
             meta,
             mode,
-        };
+        }
     }
 }
 
@@ -54,9 +54,9 @@ fn write_tree_for(path: &Path) -> anyhow::Result<Option<[u8; 20]>> {
     let mut dir =
         fs::read_dir(path).with_context(|| format!("open directory {}", path.display()))?;
 
-    let entries = dir.try_fold(
+    let mut entries = dir.try_fold(
         Vec::with_capacity(dir.size_hint().1.unwrap_or(10)),
-        |acc, entry| {
+        |mut acc, entry| {
             let entry =
                 entry.with_context(|| format!("bad directory entry in {}", path.display()))?;
             let meta = entry.metadata().context("metadata for directory entry")?;
@@ -70,7 +70,7 @@ fn write_tree_for(path: &Path) -> anyhow::Result<Option<[u8; 20]>> {
 
             acc.push(TreeNode::new(entry, name, meta));
 
-            Ok(acc)
+            anyhow::Ok(acc)
         },
     )?;
 
