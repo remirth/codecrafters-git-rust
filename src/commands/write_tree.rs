@@ -164,7 +164,7 @@ fn write_tree_for(path: &Path) -> anyhow::Result<Option<[u8; 20]>> {
                 expected_size: tree_object.len() as u64,
                 reader: Cursor::new(tree_object),
             }
-            .write_to_objects()
+            .write_to_objects(None)
             .context("write tree object")?,
         ))
     }

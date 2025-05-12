@@ -1,5 +1,5 @@
 use crate::objects::Object;
-use anyhow::{Context, Error};
+use anyhow::Context;
 use std::path::*;
 
 pub(crate) fn invoke(write: bool, file: PathBuf) -> anyhow::Result<()> {
@@ -7,7 +7,7 @@ pub(crate) fn invoke(write: bool, file: PathBuf) -> anyhow::Result<()> {
 
     let hash = if write {
         object
-            .write_to_objects()
+            .write_to_objects(None)
             .context("stream file into blob object file")?
     } else {
         object

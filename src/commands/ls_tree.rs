@@ -8,7 +8,7 @@ use std::{
 };
 
 pub(crate) fn invoke(name_only: bool, tree_hash: &str) -> anyhow::Result<()> {
-    let mut object = Object::read(tree_hash).context("parse out tree object file")?;
+    let mut object = Object::read(tree_hash, None).context("parse out tree object file")?;
 
     if !matches!(object.kind, Kind::Tree) {
         anyhow::bail!("Cannot call ls on kind '{}'", object.kind);
@@ -51,7 +51,7 @@ pub(crate) fn invoke(name_only: bool, tree_hash: &str) -> anyhow::Result<()> {
             Ok(hashbuf)
                 .map(hex::encode)
                 .and_then(|hash| {
-                    Object::read(hash.as_str())
+                    Object::read(hash.as_str(), None)
                         .with_context(|| format!("read object for tree entry {hash}"))
                 })
                 .and_then(|object| {

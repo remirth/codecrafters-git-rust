@@ -4,12 +4,14 @@ use std::fmt;
 use std::fs;
 use std::io::prelude::*;
 use std::path::Path;
+use std::path::PathBuf;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
     Blob,
     Tree,
     Commit,
+    Tag,
 }
 
 impl TryFrom<&str> for Kind {
@@ -18,6 +20,21 @@ impl TryFrom<&str> for Kind {
             "blob" => Ok(Kind::Blob),
             "tree" => Ok(Kind::Tree),
             "commit" => Ok(Kind::Commit),
+            "tag" => Ok(Kind::Tag),
+            _ => Err(anyhow!("{value} is not a supported Kind!")),
+        }
+    }
+
+    type Error = anyhow::Error;
+}
+
+impl TryFrom<u8> for Kind {
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
+        match value {
+            1 => Ok(Kind::Commit),
+            2 => Ok(Kind::Tree),
+            3 => Ok(Kind::Blob),
+            4 => Ok(Kind::Tag),
             _ => Err(anyhow!("{value} is not a supported Kind!")),
         }
     }
@@ -30,6 +47,7 @@ impl fmt::Display for Kind {
         match self {
             Kind::Blob => write!(f, "blob"),
             Kind::Tree => write!(f, "tree"),
+            Kind::Tag => write!(f, "tag"),
             Kind::Commit => write!(f, "commit"),
         }
     }
@@ -43,12 +61,20 @@ pub(crate) struct Object<R> {
 }
 
 impl Object<()> {
-    pub(crate) fn read(hash: &str) -> anyhow::Result<Object<impl BufRead>> {
+    pub(crate) fn read(
+        hash: &str,
+        target_dir: Option<&PathBuf>,
+    ) -> anyhow::Result<Object<impl BufRead>> {
         use flate2::read::ZlibDecoder;
         use std::ffi::CStr;
         use std::io::BufReader;
 
-        let mut reader = std::env::current_dir()
+        let target_dir = match target_dir {
+            Some(dir) => dir,
+            None => &std::env::current_dir()?,
+        };
+
+        let mut reader = Ok(target_dir)
             .map(|cwd| {
                 cwd.join(".git")
                     .join("objects")
@@ -147,24 +173,31 @@ where
             .map(|hash| hash.into())
     }
 
-    pub(crate) fn write_to_objects(self) -> anyhow::Result<[u8; 20]> {
+    pub(crate) fn write_to_objects(self, target_dir: Option<&PathBuf>) -> anyhow::Result<[u8; 20]> {
         let tmp = "temporary";
         let mut hash = None;
 
+        let target_dir = match target_dir {
+            Some(dir) => dir,
+            None => &std::env::current_dir()?,
+        };
+
+        let object_dir = target_dir.join(".git").join("objects");
+
         fs::File::create(tmp)
-            .context("construct temporary file for blob")
-            .and_then(|fh| self.write(fh).context("Write blob object"))
+            .context("construct temporary file for object")
+            .and_then(|fh| self.write(fh).context("Write object"))
             .inspect(|val| {
                 hash = Some(*val);
             })
             .map(hex::encode)
-            .map(|hash_hex| (format!(".git/objects/{}/", &hash_hex[..2]), hash_hex))
+            .map(|hash_hex| (object_dir.join(&hash_hex[..2]), hash_hex))
             .and_then(|(dir, hash_hex)| {
                 fs::create_dir_all(dir)
                     .context("create subdir of .git/objects")
                     .map(|_| hash_hex)
             })
-            .map(|hash_hex| format!(".git/objects/{}/{}", &hash_hex[..2], &hash_hex[2..]))
+            .map(|hash_hex| object_dir.join(&hash_hex[..2]).join(&hash_hex[2..]))
             .and_then(|s| fs::rename(tmp, s).context("Move blob file into objects!"))
             .and_then(|_| hash.ok_or(anyhow!("Somehow, hex is None!")))
     }

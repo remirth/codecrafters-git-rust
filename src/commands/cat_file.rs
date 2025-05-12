@@ -7,7 +7,7 @@ pub(crate) fn invoke(pretty_print: bool, object_hash: &str) -> anyhow::Result<()
         "mode must be given without -p, and we don't support mode"
     );
 
-    let mut object = Object::read(object_hash).context("Parse blob object file")?;
+    let mut object = Object::read(object_hash, None).context("Parse blob object file")?;
 
     match object.kind {
         Kind::Blob => {

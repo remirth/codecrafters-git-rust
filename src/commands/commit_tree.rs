@@ -1,13 +1,12 @@
 use crate::objects::{Kind, Object};
 use anyhow::Context;
-use std::io::Cursor;
+use std::{io::Cursor, path::PathBuf};
 
 pub(crate) fn invoke(
-    message: String,
-
-    tree_hash: String,
-
-    parent_hash: Option<String>,
+    message: &str,
+    tree_hash: &str,
+    parent_hash: Option<&str>,
+    target_dir: Option<&PathBuf>,
 ) -> anyhow::Result<()> {
     let commit = format!(
         "tree {tree_hash}\n\
@@ -27,7 +26,7 @@ pub(crate) fn invoke(
         reader: Cursor::new(commit),
         hash: "".into(),
     }
-    .write_to_objects()
+    .write_to_objects(target_dir)
     .context("write commit object")?;
 
     println!("{}", hex::encode(hash));

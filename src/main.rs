@@ -38,13 +38,17 @@ pub enum Command {
         parent_hash: Option<String>,
         tree_hash: String,
     },
+    Clone {
+        url: String,
+        target_dir: String,
+    },
 }
 
 fn main() -> anyhow::Result<()> {
     let args = Args::try_parse()?;
 
     match args.command {
-        Command::Init => commands::init::invoke(),
+        Command::Init => commands::init::invoke(None),
         Command::CatFile {
             pretty_print,
             object_hash,
@@ -59,7 +63,15 @@ fn main() -> anyhow::Result<()> {
             message,
             parent_hash,
             tree_hash,
-        } => commands::commit_tree::invoke(message, tree_hash, parent_hash),
+        } => commands::commit_tree::invoke(
+            message.as_ref(),
+            tree_hash.as_ref(),
+            parent_hash.as_deref(),
+            None,
+        ),
+        Command::Clone { url, target_dir } => {
+            commands::clone::invoke(url.as_ref(), target_dir.as_ref())
+        }
     }?;
 
     Ok(())
